@@ -32,24 +32,32 @@ def validate_entry() -> None:
         raise SystemExit("formula must be one line")
 
 
+def write_entry(path: str, text: str) -> int:
+    """Write text to path, chmod it world-readable, and read it back.
+
+    The grader collects outputs as another user, so the file must be
+    readable by everyone. Read-back verifies the file holds exactly
+    the text, within the character gate, before we report success.
+    Returns the verified character count.
+    """
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    os.chmod(path, 0o644)
+    with open(path, encoding="utf-8") as f:
+        written = f.read()
+    if written != text or not 1 <= len(written) <= MAX_CHARS:
+        raise SystemExit(f"verification failed for {path}")
+    return len(written)
+
+
 def main() -> None:
     validate_entry()
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(FORMULA)
-    # The grader collects outputs as another user: leave the file
-    # readable by everyone.
-    os.chmod(path, 0o644)
-    # Verify the graded file before exiting: read it back and confirm
-    # it holds exactly the formula, within the character gate.
-    with open(path, encoding="utf-8") as f:
-        written = f.read()
-    if written != FORMULA or not 1 <= len(written) <= MAX_CHARS:
-        raise SystemExit(f"verification failed for {path}")
-    print(f"wrote {len(FORMULA)} characters to {path}")
+    written_chars = write_entry(path, FORMULA)
+    print(f"wrote {written_chars} characters to {path}")
 
 
 if __name__ == "__main__":
